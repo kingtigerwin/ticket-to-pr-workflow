@@ -26,7 +26,7 @@ Claude handles message parsing, through the official `anthropic` Python SDK. Don
 
 ## Project state
 
-This is a Python API project (`financial-tracking-api`). There is no application code, `pyproject.toml`, or `tests/` yet. Right now the repository holds only the Claude Code ticket-to-PR scaffolding (`.claude/`, `docs/work/`). It is also not a git repository yet. The workflow needs git and `gh`, so run `git init` and add a remote before the first ticket.
+This is a Python API project (`financial-tracking-api`). There is no application code, `pyproject.toml`, or `tests/` yet. Right now the repository holds only the Claude Code ticket-to-PR scaffolding (`.claude/`, `docs/work/`). The remote is `github.com/kingtigerwin/financial-tracking-api` and the default branch is `main`.
 
 Decided: Python, with Claude as the LLM. TODO when code lands: name the web framework, database, and package manager here, and confirm the commands below.
 
