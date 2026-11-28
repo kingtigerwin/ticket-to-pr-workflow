@@ -26,8 +26,14 @@ Let `{ticket}` be the ticket key given by the user (for example `PROJ-123`). All
    - If the verdict is `PASS`, continue.
    - If `FAIL`, send the BLOCKER findings (by path to `verify-report.md`) back to `implementer`, then re-run `verifier`. Repeat at most 2 times. If it still fails, stop and report to the user.
 
-5. **Review.** Delegate to `code-reviewer` with the ticket key.
-   - If there are Blocker findings, send `review.md` to `implementer` to fix, then re-run `verifier`. At most 1 review-fix round, then report remaining issues to the user.
+5. **Review.** Load the `superpowers:requesting-code-review` skill and use its template fields to write `docs/work/{ticket}/review-request.md` with these sections:
+   - `## Description`: what was built, from the plan summary.
+   - `## Plan`: the path `docs/work/{ticket}/plan.md`.
+   - `## Range`: `Base` from `git merge-base origin/main HEAD` and `Head` from `git rev-parse HEAD`.
+   - `## Focus`: any areas the user asked the reviewer to look at, in the user's words. Write "none" if there are none.
+   - `## Scope`: `full` by default. Use `focus-only` only if the user says "only" or "just" about a focus area.
+   - Then delegate to `code-reviewer` with the ticket key. The reviewer reads `review-request.md` itself.
+   - If there are Blocker findings, send `review.md` to `implementer` to fix, then re-run `verifier`. At most 1 review-fix round, then report remaining issues and the "Declined to judge" items to the user.
 
 6. **Pull request.**
    - Create a branch named `feature/{ticket}-<short-kebab-description>` (or `fix/...` for bugs) if not already on one. Never commit to the main branch.

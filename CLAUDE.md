@@ -52,7 +52,7 @@ The main way work happens here is the `ticket-to-pr` skill (for example, "Use th
 
 `ticket-analyst` → **human approves `plan.md`** → `test-writer` (red) → `implementer` (green) → `verifier` (PASS/FAIL) → `code-reviewer` → PR via `gh pr create`
 
-Agents pass work to each other through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.md`, `impl-notes.md`, `verify-report.md`, `review.md`). The orchestrator passes paths, not pasted content. Key invariants:
+Agents pass work to each other through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.md`, `impl-notes.md`, `verify-report.md`, `review-request.md`, `review.md`). The orchestrator writes `review-request.md` at the review step, using the `superpowers:requesting-code-review` template fields, and the reviewer writes `review.md`. The orchestrator passes paths, not pasted content. Key invariants:
 
 - Never skip the approval gate after `plan.md`.
 - `test-writer` writes tests from the plan's interface skeleton without reading the implementation of MODIFY files. It may create `src/` stubs that only `raise NotImplementedError`, so the red state is real and not an ImportError.
