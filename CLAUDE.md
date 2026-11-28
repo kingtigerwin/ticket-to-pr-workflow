@@ -52,14 +52,14 @@ The main way work happens here is the `ticket-to-pr` skill (for example, "Use th
 
 `ticket-analyst` → **human approves `plan.md`** → `test-writer` (red) → `implementer` (green) → `verifier` (PASS/FAIL) → `code-reviewer` + Codex reviewer → PR via `gh pr create`
 
-Step 5 has two independent reviewers. `code-reviewer` (Claude) writes `review.md`. Codex, run read-only with `codex exec -s read-only -o`, writes `review-codex.md` using the instructions in `.claude/prompts/codex-review.md`. Codex never edits code. Both reviewers read `review-request.md`.
+Step 6 is a review loop with two independent reviewers per round. Each round's files live in `docs/work/<TICKET>/rounds/round-N/`. `code-reviewer` (Claude) writes `review.md`. Codex, run read-only with `codex exec -s read-only -o`, writes `review-codex.md` using `.claude/prompts/codex-review.md`. Codex never edits code. Both reviewers read `review-request.md` and, from round 2, the previous round's reviews. Reviewers see only committed code, so the implementation and each fix round are committed before review.
 
 Agents pass work to each other through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.md`, `impl-notes.md`, `verify-report.md`, `review-request.md`, `review.md`). The orchestrator writes `review-request.md` at the review step, using the `superpowers:requesting-code-review` template fields, and the reviewer writes `review.md`. The orchestrator passes paths, not pasted content. Key invariants:
 
 - Never skip the approval gate after `plan.md`.
 - `test-writer` writes tests from the plan's interface skeleton without reading the implementation of MODIFY files. It may create `src/` stubs that only `raise NotImplementedError`, so the red state is real and not an ImportError.
 - `implementer` must never modify `tests/`. If a test or the plan looks wrong, it stops and escalates to the user and does not work around it.
-- Retry limits: at most 2 verifier→implementer fix rounds and 1 review→implementer fix round. After that, report to the user.
+- Retry limits: at most 2 verifier→implementer fix retries per pass. The review loop runs up to `review_max_rounds` rounds (`.claude/workflow-config.json`, default 2), fixing the severities in `review_fix_severities` (default Blockers). It stops early if a finding is disputed, the tests change, or a fix does not hold. After that, report to the user.
 - Branches are named `feature/<TICKET>-<kebab-desc>` or `fix/...`. Commit messages start with the ticket key. Never commit to main. Don't commit `docs/work/` unless asked.
 - Each agent may write only its own report file, and instructions are the only thing enforcing that (no hooks yet). The verifier checks `git diff` for test tampering.
 

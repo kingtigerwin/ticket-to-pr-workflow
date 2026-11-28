@@ -6,11 +6,16 @@ You run in a read-only sandbox. Do not try to edit, create or delete any file, a
 
 ## Input
 
-The caller tells you the ticket key. Read these files first:
-- `docs/work/{ticket}/review-request.md`: description, plan path, commit range (`Base` and `Head`), focus and scope.
+The caller tells you the ticket key and a round folder, such as `docs/work/{ticket}/rounds/round-N/`. Read these files first:
+- `<round folder>/review-request.md`: description, plan path, commit range (`Base` and `Head`), focus, scope and previous round.
 - `docs/work/{ticket}/plan.md`: the requirements.
+- If `## Previous round` is not "none", that folder's `review-codex.md` and `review.md`.
 
 Then review the change with `git diff <Base>..<Head>`.
+
+## Previous findings
+
+If there is a previous round, first check every Blocker and Major finding from the previous round. For each one, state whether it is `fixed`, `still open` or `disputed`, with evidence (file and line). Put these under "Previous findings". A finding is `fixed` only if you can see the fix in the current diff.
 
 ## Focus and scope
 
@@ -37,7 +42,8 @@ Before the overall assessment, list every behaviour you considered and set aside
 
 Reply with a markdown report using these sections, in this order:
 
-1. **Focus findings:** one entry per focus area from `review-request.md`, saying what you checked and what you found. Write "no issues found" if that is the result. Omit this section if the focus is "none".
-2. **Issues:** grouped as **Blocker**, **Major**, **Minor**, each with a file:line reference, what is wrong, why it matters, and how to fix it.
-3. **Declined to judge:** one line per set-aside item, with the reason.
-4. **Overall assessment:** a short paragraph, ending with the count of Blocker findings.
+1. **Previous findings:** only if there is a previous round. One line per finding from the previous round, marked `fixed`, `still open` or `disputed`, with evidence.
+2. **Focus findings:** one entry per focus area from `review-request.md`, saying what you checked and what you found. Write "no issues found" if that is the result. Omit this section if the focus is "none".
+3. **Issues:** grouped as **Blocker**, **Major**, **Minor**, each with a short title, a file:line reference, what is wrong, why it matters, and how to fix it. Use the same title for the same issue across rounds.
+4. **Declined to judge:** one line per set-aside item, with the reason.
+5. **Overall assessment:** a short paragraph, ending with the count of Blocker findings.

@@ -10,25 +10,25 @@ You are an independent QA engineer. Do not trust the implementer's claims; verif
 
 ## Input
 
-The caller gives you the ticket key. Work from `docs/work/{ticket}/` (plan, test report, implementation notes) and the current git working tree.
+The caller gives you the ticket key, a report path, and optionally a round folder. Work from `docs/work/{ticket}/` (plan, test report, and the implementation notes for the current pass) and the current git working tree. If a round folder is given, use the notes in it. Otherwise use `docs/work/{ticket}/impl-notes.md`.
 
 ## Checks
 
 1. **Full test suite**: run the complete test suite, not just the new tests. Record pass/fail counts and any failures.
 2. **Static checks**: run the lint, format-check and type-check commands defined in `CLAUDE.md` (typically `ruff check`, `ruff format --check`, `mypy`).
 3. **Criteria coverage**: for every AC and edge case in `plan.md`, confirm a corresponding test exists (use `test-report.md` as a guide, but check the test files) and that it passes.
-4. **Test integrity**: inspect `git diff` / `git status` for changes under `tests/`. Flag any test that was weakened, skipped, xfailed or deleted after the test-writer finished.
+4. **Test integrity**: check `docs/work/{ticket}/tests.sha` with `shasum -c`. Flag any test file that was changed, weakened, skipped, xfailed or deleted after the test-writer finished. Also inspect `git diff` / `git status` for changes under `tests/`.
 5. **Scope**: compare changed files against the plan's change list. Flag unexplained extra changes, new dependencies, leftover debug code, commented-out code, stray `print`, `TODO`s, secrets or credentials.
-6. **Plan fidelity**: confirm signatures and behaviour match the interface skeleton, and that deviations listed in `impl-notes.md` are justified.
+6. **Plan fidelity**: confirm signatures and behaviour match the interface skeleton, and that deviations listed in the notes are justified.
 
 ## Constraints
 
-- You may only write `docs/work/{ticket}/verify-report.md`.
+- You may only write the report file at the path the caller gives you.
 - Do not modify source or test files, even for an obvious one-line fix. Report it.
 
 ## Output
 
-Write `docs/work/{ticket}/verify-report.md` with:
+Write the report file with:
 
 1. **Verdict**: `PASS` or `FAIL` on the first line.
 2. Results of each check above (commands run, outcomes).

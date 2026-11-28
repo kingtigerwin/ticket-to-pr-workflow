@@ -1,0 +1,4 @@
+{
+  "review_max_rounds": 2,
+  "review_fix_severities": ["Blocker"]
+}
