@@ -9,10 +9,10 @@ CLAUDE.md                                  # project facts and commands (edit pl
 .claude/
 ├── agents/
 │   ├── ticket-analyst.md                  # Jira ticket -> plan.md (read-only except plan file)
-│   ├── test-writer.md                     # plan -> failing pytest tests (red), writes tests/ only
-│   ├── implementer.md                     # makes tests pass; must not touch tests/
-│   ├── verifier.md                        # independent PASS/FAIL check; reports, never fixes
-│   └── code-reviewer.md                   # read-only pre-PR review
+│   ├── builder.md                         # red: failing tests; green: make them pass; fix: review findings
+│   └── code-reviewer.md                   # read-only pre-PR review (plan fidelity, scope, test integrity)
+├── prompts/
+│   └── codex-review.md                    # instructions for the read-only Codex reviewer
 └── skills/
     ├── python-coding-standard/SKILL.md    # team code and testing standard (edit to taste)
     └── ticket-to-pr/SKILL.md              # orchestration: order, approval gate, retry limits, PR
@@ -21,9 +21,9 @@ docs/work/                                 # per-ticket working files (agents cr
 
 ## Flow
 
-`ticket-analyst` -> you approve `plan.md` -> `test-writer` (red) -> `implementer` (green) -> `verifier` -> `code-reviewer` -> PR
+`ticket-analyst` -> you approve `plan.md` -> `builder` (red) -> `builder` (green) -> orchestrator runs checks -> commit -> `code-reviewer` + Codex -> `builder` (one fix round, if Blockers) -> PR
 
-Agents hand off through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.md`, `impl-notes.md`, `verify-report.md`, `review.md`), not through pasted text.
+Agents hand off through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.md`, `impl-notes.md`, `checks.md`, `review.md`, `review-codex.md`, `fix-notes.md`), not through pasted text.
 
 ## Setup checklist
 
@@ -32,7 +32,7 @@ Agents hand off through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.
 3. Connect Jira to Claude Code (for example through an MCP server) and add its tool names to the `tools:` line of `ticket-analyst.md`. When a subagent lists `tools`, only those tools are available to it.
 4. Make sure the `gh` CLI is installed and authenticated for PR creation.
 5. Add `docs/work/` to `.gitignore` if you do not want working files committed.
-6. Run `/agents` in Claude Code to confirm the five agents are detected.
+6. Run `/agents` in Claude Code to confirm the three agents are detected (`ticket-analyst`, `builder`, `code-reviewer`).
 
 ## Using it
 
@@ -40,7 +40,7 @@ In Claude Code, say: `Use the ticket-to-pr skill on PROJ-123`.
 
 ## Known limits to be aware of
 
-- Tool lists restrict *which tools* an agent has, not *which paths* it may write. The rules "implementer must not edit `tests/`" and "analyst writes only `plan.md`" are enforced by instructions. If you need hard enforcement, add a Claude Code hook that blocks edits to certain paths. The verifier also checks the git diff for test tampering.
+- Tool lists restrict *which tools* an agent has, not *which paths* it may write. The rules "builder must not edit `tests/` after red" and "analyst writes only `plan.md`" are enforced by instructions. If you need hard enforcement, add a Claude Code hook that blocks edits to certain paths. The orchestrator's checksum of `tests/` and its own check run catch test tampering.
 - Start small: try `ticket-analyst` alone on a few real tickets before enabling the full chain.
 - Review `plan.md` and the tests yourself; those are the two highest-value human checkpoints.
 - Frontmatter fields and tool names can change between Claude Code versions. Check the official docs: https://docs.claude.com/en/docs/claude-code/overview
