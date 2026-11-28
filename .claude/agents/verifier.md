@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Independently verifies an implementation against the plan: runs the full test suite, linters and type checks, checks acceptance-criteria coverage and scope. Reports a PASS or FAIL verdict without fixing anything. Use after the implementer finishes.
+description: "Independently verifies an implementation against the plan: runs the full test suite, linters and type checks, checks acceptance-criteria coverage and scope. Reports a PASS or FAIL verdict without fixing anything. Use after the implementer finishes."
 tools: Read, Grep, Glob, Write, Bash
 skills:
   - python-coding-standard
