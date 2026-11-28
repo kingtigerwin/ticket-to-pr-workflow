@@ -48,20 +48,23 @@ Code lives under `src/`. Tests go under `tests/`, mirroring the `src/` layout, w
 
 ## Ticket-to-PR workflow
 
-The main way work happens here is the `ticket-to-pr` skill (for example, "Use the ticket-to-pr skill on PROJ-123"). It runs five subagents in `.claude/agents/`, one after another and never in parallel:
+The main way work happens here is the `ticket-to-pr` skill (for example, "Use the ticket-to-pr skill on PROJ-123"). It runs three roles in strict order, never in parallel:
 
-`ticket-analyst` → **human approves `plan.md`** → `test-writer` (red) → `implementer` (green) → `verifier` (PASS/FAIL) → `code-reviewer` + Codex reviewer → PR via `gh pr create`
+`ticket-analyst` (plan) → **human approves `plan.md`** → `builder` (red tests) → `builder` (green implementation) → orchestrator runs checks → commit → `code-reviewer` + Codex reviewer → `builder` (one fix round, if Blockers) → PR via `gh pr create`
 
-Step 5 has two independent reviewers. `code-reviewer` (Claude) writes `review.md`. Codex, run read-only with `codex exec -s read-only -o`, writes `review-codex.md` using the instructions in `.claude/prompts/codex-review.md`. Codex never edits code. Both reviewers read `review-request.md`.
+The `builder` agent does the red, green and fix phases. The orchestrator, not the builder, runs the checks (tests, lint, format, type check, test checksum) and records the output in `checks.md`.
 
-Agents pass work to each other through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.md`, `impl-notes.md`, `verify-report.md`, `review-request.md`, `review.md`). The orchestrator writes `review-request.md` at the review step, using the `superpowers:requesting-code-review` template fields, and the reviewer writes `review.md`. The orchestrator passes paths, not pasted content. Key invariants:
+Two independent reviewers run in review. `code-reviewer` (Claude) writes `review.md`. Codex, run read-only with `codex exec -s read-only -o`, writes `review-codex.md` using the instructions in `.claude/prompts/codex-review.md`. Codex never edits code. Both reviewers read `review-request.md`, the plan, the implementation notes and `checks.md`.
+
+Agents pass work to each other through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.md`, `tests.sha`, `impl-notes.md`, `checks.md`, `review-request.md`, `review.md`, `review-codex.md`, `fix-notes.md`). The orchestrator passes paths, not pasted content. Key invariants:
 
 - Never skip the approval gate after `plan.md`.
-- `test-writer` writes tests from the plan's interface skeleton without reading the implementation of MODIFY files. It may create `src/` stubs that only `raise NotImplementedError`, so the red state is real and not an ImportError.
-- `implementer` must never modify `tests/`. If a test or the plan looks wrong, it stops and escalates to the user and does not work around it.
-- Retry limits: at most 2 verifier→implementer fix rounds and 1 review→implementer fix round. After that, report to the user.
+- In the red phase the builder writes tests from the plan's interface skeleton without reading the implementation of MODIFY files. It may create `src/` stubs that only `raise NotImplementedError`, so the red state is real and not an ImportError.
+- After the red phase, the builder must never modify `tests/`. The orchestrator takes a checksum (`tests.sha`) after red and checks it after green and after each fix. If a test or the plan looks wrong, the builder stops and escalates to the user.
+- Retry limits: at most 2 check→builder fix retries, and 1 review→builder fix round. After that, report to the user.
+- Reviewers see only committed code, so the implementation is committed before review.
 - Branches are named `feature/<TICKET>-<kebab-desc>` or `fix/...`. Commit messages start with the ticket key. Never commit to main. Don't commit `docs/work/` unless asked.
-- Each agent may write only its own report file, and instructions are the only thing enforcing that (no hooks yet). The verifier checks `git diff` for test tampering.
+- Each agent may write only its own report file, and instructions are the only thing enforcing that (no hooks yet). The checksum and the orchestrator's own check run are what catch a test change.
 
 The `ticket-analyst` needs Jira access. Its `tools:` line has no Jira MCP tools yet, so it can't fetch tickets until they are added.
 

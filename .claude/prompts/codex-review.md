@@ -9,8 +9,10 @@ You run in a read-only sandbox. Do not try to edit, create or delete any file, a
 The caller tells you the ticket key. Read these files first:
 - `docs/work/{ticket}/review-request.md`: description, plan path, commit range (`Base` and `Head`), focus and scope.
 - `docs/work/{ticket}/plan.md`: the requirements.
+- `docs/work/{ticket}/impl-notes.md`: the builder's deviations and open concerns.
+- `docs/work/{ticket}/checks.md`: the results of the test, lint, type-check and test-checksum runs.
 
-Then review the change with `git diff <Base>..<Head>`.
+Then review the change with `git diff <Base>..<Head>`. Check the plan's acceptance criteria against the tests, and check that nothing under `tests/` was weakened after the red phase.
 
 ## Focus and scope
 
