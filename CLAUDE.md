@@ -4,29 +4,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Product
 
-This is the backend for a family bookkeeping agent. Family members send free-text messages about what they spent, and the agent turns each message into structured records stored in the backend database. For example, a parent sends "Today I went to Coles and spent $30 on food and $6 on coffee". That one message becomes two expense entries, both with the same date, the same merchant (Coles) and the same family member, but with different categories (food, coffee) and different amounts ($30, $6).
+<!-- Describe what this service does, who uses it, and the domain rules that shape the design.
+     Keep it to the facts a new contributor needs before touching code. Example topics:
+     - the main inputs and outputs of the service
+     - ownership and authorization rules (who may read or write what)
+     - money, date, and time handling conventions
+     - anything that would be surprising to a developer who has not seen the domain -->
 
-What this means for the design:
-- One message can contain several transactions, so parsing must not assume one message equals one record.
-- Every record belongs to the family member who sent it, and family members share a household ledger. Data is per-household, so every read or write needs an authorization check for that household.
-- Money is stored as `Decimal` or as integer minor units (cents), never as `float`, along with an explicit currency (AUD by default).
-- Relative dates like "today" are resolved against the message's timestamp, using an injected clock so tests stay deterministic.
+_Not yet written. Fill in when the application domain is defined._
 
 ## LLM integration (Claude)
 
-Claude handles message parsing, through the official `anthropic` Python SDK. Don't use raw HTTP calls or OpenAI-compatible wrappers.
+Use Claude through the official `anthropic` Python SDK. Don't use raw HTTP calls or OpenAI-compatible wrappers. Apply this section only if the service calls Claude.
 
-- **Model:** `claude-opus-5-5` by default. Read it from settings, not hard-coded at call sites. Use exact model IDs with no date suffix.
-- **Extraction:** use structured outputs. Call `client.messages.parse(..., output_format=<PydanticModel>)` and read the validated `response.parsed_output`. The Pydantic model is a list of transactions, which handles messages with several items. Don't use assistant prefill (the API returns 400) or forced `tool_choice` (also 400 on this model) to get JSON.
-- **Keep the LLM out of business logic:** Claude only turns text into candidate transactions. Category rules, household/member ownership, persistence and authorization stay in the service layer. Validate parsed output again (positive amounts, known categories) before saving it.
+- **Model:** Read the model ID from settings, not hard-coded at call sites. Use exact model IDs with no date suffix. Default: `claude-opus-5-5`.
+- **Structured output:** use `client.messages.parse(..., output_format=<PydanticModel>)` and read the validated `response.parsed_output`. Don't use assistant prefill (the API returns 400) or forced `tool_choice` (also 400 on this model) to get JSON.
+- **Keep the LLM out of business logic:** Claude only turns text into candidate structured data. Domain rules, ownership, persistence and authorization stay in the service layer. Validate parsed output again before saving or acting on it.
 - **Request settings:** set `output_config.effort` explicitly, because Opus 5.5 defaults to `medium`. Don't send `thinking: {type: "disabled"}` or `budget_tokens` (both return 400 on Opus 5.5).
 - **Response handling:** check `stop_reason` before reading content, and handle `"refusal"` and `"max_tokens"`. Catch the SDK's typed exceptions from most to least specific (`RateLimitError` → `APIStatusError` → `APIConnectionError`).
-- **Prompt caching:** keep the system prompt (category list, parsing rules) byte-stable so it can be cached. Put per-request data like the message timestamp and sender in the user turn, not the system prompt.
+- **Prompt caching:** keep the system prompt byte-stable so it can be cached. Put per-request data such as timestamps or caller identity in the user turn, not the system prompt.
 - **Tests:** never call the real API. Put the Claude client behind an injected interface and use a fake that returns fixed parsed results. Credentials come from `ANTHROPIC_API_KEY` or `ant auth login`.
 
 ## Project state
 
-This is a Python API project (`financial-tracking-api`). There is no application code, `pyproject.toml`, or `tests/` yet. Right now the repository holds only the Claude Code ticket-to-PR scaffolding (`.claude/`, `docs/work/`). The remote is `github.com/kingtigerwin/financial-tracking-api` and the default branch is `main`.
+This repository is a Python API project. There is no application code, `pyproject.toml`, or `tests/` yet. Right now the repository holds only the Claude Code ticket-to-PR scaffolding (`.claude/`, `docs/work/`). The remote is `github.com/kingtigerwin/ticket-to-pr-workflow` and the default branch is `main`.
 
 Decided: Python, with Claude as the LLM. TODO when code lands: name the web framework, database, and package manager here, and confirm the commands below.
 
