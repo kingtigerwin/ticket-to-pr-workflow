@@ -32,8 +32,15 @@ Let `{ticket}` be the ticket key given by the user (for example `PROJ-123`). All
    - `## Range`: `Base` from `git merge-base origin/main HEAD` and `Head` from `git rev-parse HEAD`.
    - `## Focus`: any areas the user asked the reviewer to look at, in the user's words. Write "none" if there are none.
    - `## Scope`: `full` by default. Use `focus-only` only if the user says "only" or "just" about a focus area.
-   - Then delegate to `code-reviewer` with the ticket key. The reviewer reads `review-request.md` itself.
-   - If there are Blocker findings, send `review.md` to `implementer` to fix, then re-run `verifier`. At most 1 review-fix round, then report remaining issues and the "Declined to judge" items to the user.
+   - Delegate to `code-reviewer` with the ticket key. The reviewer reads `review-request.md` itself and writes `review.md`.
+   - Then run the Codex reviewer from the repo root, read-only, saving its report to `docs/work/{ticket}/review-codex.md`:
+     ```bash
+     codex exec -s read-only --ephemeral -C "$(git rev-parse --show-toplevel)" \
+       -o "docs/work/{ticket}/review-codex.md" \
+       "Ticket {ticket}. Follow the instructions in .claude/prompts/codex-review.md."
+     ```
+     `-o` writes Codex's final message to the file. Check the file exists and is not empty before continuing. If Codex fails, report that to the user and do not treat the review as done.
+   - If there are Blocker findings in either `review.md` or `review-codex.md`, send both files to `implementer` to fix, then re-run `verifier`. At most 1 review-fix round, then report remaining issues and the "Declined to judge" items from both reviewers to the user.
 
 6. **Pull request.**
    - Create a branch named `feature/{ticket}-<short-kebab-description>` (or `fix/...` for bugs) if not already on one. Never commit to the main branch.

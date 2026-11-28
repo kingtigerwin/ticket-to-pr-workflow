@@ -50,7 +50,9 @@ Code lives under `src/`. Tests go under `tests/`, mirroring the `src/` layout, w
 
 The main way work happens here is the `ticket-to-pr` skill (for example, "Use the ticket-to-pr skill on PROJ-123"). It runs five subagents in `.claude/agents/`, one after another and never in parallel:
 
-`ticket-analyst` → **human approves `plan.md`** → `test-writer` (red) → `implementer` (green) → `verifier` (PASS/FAIL) → `code-reviewer` → PR via `gh pr create`
+`ticket-analyst` → **human approves `plan.md`** → `test-writer` (red) → `implementer` (green) → `verifier` (PASS/FAIL) → `code-reviewer` + Codex reviewer → PR via `gh pr create`
+
+Step 5 has two independent reviewers. `code-reviewer` (Claude) writes `review.md`. Codex, run read-only with `codex exec -s read-only -o`, writes `review-codex.md` using the instructions in `.claude/prompts/codex-review.md`. Codex never edits code. Both reviewers read `review-request.md`.
 
 Agents pass work to each other through files in `docs/work/<TICKET>/` (`plan.md`, `test-report.md`, `impl-notes.md`, `verify-report.md`, `review-request.md`, `review.md`). The orchestrator writes `review-request.md` at the review step, using the `superpowers:requesting-code-review` template fields, and the reviewer writes `review.md`. The orchestrator passes paths, not pasted content. Key invariants:
 
